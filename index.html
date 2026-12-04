@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><!-- frame-runtime --><!-- /frame-runtime -->
+<html lang="fr" style="color-scheme: light;"><head><!-- frame-runtime --><style>artifact-sync,artifact-local{display:contents}</style><!-- /frame-runtime -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi des dossiers</title>
@@ -87,7 +87,8 @@ td.cell{text-align:center;border-left:1px solid var(--rule)}
 .note textarea{width:100%;min-height:64px;border:0;background:none;padding:10px 12px;resize:vertical;font-size:15px;line-height:1.4;display:block}
 .note textarea:focus{background:var(--blueSoft)}
 th.note{text-align:left;padding:10px 12px;font:650 15px Lexend,sans-serif}
-.rowdel{width:92px;text-align:center;white-space:nowrap}
+.racts{margin-left:auto;display:flex;flex:none}
+.btn.warn,.btn.warn:hover{background:var(--red);border-color:var(--red);color:#fff}
 .ic svg{width:17px;height:17px;vertical-align:middle}
 .pdfopt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
@@ -118,6 +119,7 @@ th.note{text-align:left;padding:10px 12px;font:650 15px Lexend,sans-serif}
     <button class="btn" id="undo" disabled="">Annuler</button>
     <button class="btn" id="pdfBtn">Récaps PDF</button>
     <button class="btn" id="codeBtn">Copier le code</button>
+    <button class="btn" id="yearBtn">Nouvelle année</button>
     <button class="btn" id="exportBtn">Exporter / sauvegarder</button>
   </div>
   <div class="pal" id="pal"></div>
@@ -129,6 +131,16 @@ th.note{text-align:left;padding:10px 12px;font:650 15px Lexend,sans-serif}
       <button class="btn main" id="pasteAdd">Ajouter à la liste</button>
       <button class="btn" id="pasteReplace">Remplacer toute la liste</button>
       <button class="btn" id="pasteClose">Fermer</button>
+    </div>
+  </div>
+
+  <div class="panel" id="yearPanel" hidden="">
+    <p>Pour repartir à zéro en début d'année. Copie d'abord la sauvegarde et colle-la dans un fichier texte : elle permet de tout restaurer plus tard (« Exporter / sauvegarder », puis « Restaurer »). Chaque bouton rouge demande un second clic pour confirmer.</p>
+    <div class="bar" style="margin-top:0"><button class="btn main" id="yearBackup">Copier la sauvegarde de cette année</button></div>
+    <div class="bar">
+      <button class="btn" id="clearRows" data-confirm="Cliquer encore pour retirer tous les élèves">Retirer tous les élèves (garder les colonnes)</button>
+      <button class="btn" id="clearMarks" data-confirm="Cliquer encore pour tout décocher">Effacer coches et commentaires (garder les élèves)</button>
+      <button class="btn" id="yearClose">Fermer</button>
     </div>
   </div>
 
@@ -264,14 +276,13 @@ function draw(){
     <button class="ic" data-act="right" data-col="${esc(c.id)}" title="Déplacer à droite" ${i<n-1?'':'disabled'}>›</button>
     <button class="ic" data-act="ins" data-col="${esc(c.id)}" title="Insérer une colonne à droite">+</button>
     <button class="ic del" data-act="delcol" data-col="${esc(c.id)}" title="Supprimer la colonne">✕</button></div></th>`}).join('')+
-    '<th class="note">Commentaire</th><th class="rowdel"></th></tr></thead>';
+    '<th class="note">Commentaire</th></tr></thead>';
   const body=rows.length?rows.map(r=>{const d=done(r),p=n?Math.round(d/n*100):0;
     return `<tr data-row="${esc(r.id)}" class="${n&&d===n?'full':''}"><td class="who"><input class="nameIn" data-name value="${esc(r.name)}" aria-label="Nom de l'élève">
-    <div class="prog"><span class="meter"><i style="width:${p}%"></i></span><b>${d}/${n}</b></div></td>`+
+    <div class="prog"><span class="meter"><i style="width:${p}%"></i></span><b>${d}/${n}</b><span class="racts"><button class="ic" data-act="pdf" title="Récap PDF de cet élève">${svgDoc}</button><button class="ic del" data-act="delrow" title="Retirer l'élève">✕</button></span></div></td>`+
     S.cols.map(c=>{const v=r.c[c.id],p=parse(v),m=mark(p.k);return `<td class="cell"><button class="tick ${v?'on':''}" style="--m:${COL[m.k]}" data-col="${esc(c.id)}" aria-pressed="${!!v}" aria-label="${esc(c.name)} : ${esc(r.name)}${v?' ('+esc(m.name)+')':''}" title="${v?esc(m.name)+' le '+esc(dmy(p.d)):'Pas encore fait'}"><span class="box">${svgTick}</span><small>${v?esc(fr(p.d)):''}</small></button></td>`}).join('')+
-    `<td class="note"><textarea data-note rows="2" placeholder="Remarque…" aria-label="Commentaire pour ${esc(r.name)}">${esc(r.note)}</textarea></td>
-    <td class="rowdel"><button class="ic" data-act="pdf" title="Récap PDF de cet élève">${svgDoc}</button><button class="ic del" data-act="delrow" title="Retirer l'élève">✕</button></td></tr>`}).join('')
-    :`<tr><td colspan="${n+3}" class="empty">${S.rows.length?'Aucun élève ne correspond au filtre.':'Aucun élève pour l\'instant : utilise « Coller une liste d\'élèves » ou « + Élève ».'}</td></tr>`;
+    `<td class="note"><textarea data-note rows="2" placeholder="Remarque…" aria-label="Commentaire pour ${esc(r.name)}">${esc(r.note)}</textarea></td></tr>`}).join('')
+    :`<tr><td colspan="${n+2}" class="empty">${S.rows.length?'Aucun élève ne correspond au filtre.':'Aucun élève pour l\'instant : utilise « Coller une liste d\'élèves » ou « + Élève ».'}</td></tr>`;
   $('grid').innerHTML=head+'<tbody>'+body+'</tbody>';
   const tot=S.rows.length,full=S.rows.filter(r=>n&&done(r)===n).length;
   $('summary').textContent=`${tot} élève${tot>1?'s':''} · ${n} étape${n>1?'s':''} · ${full} dossier${full>1?'s':''} complet${full>1?'s':''}`;
@@ -342,6 +353,14 @@ $('pdfClose').onclick=()=>$('pdfPanel').hidden=true;
 $('pdfAll').onclick=()=>savePdf(S.rows,'Recaps '+S.title);
 $('pdfShown').onclick=()=>savePdf(lastRows,'Recaps '+S.title+' (selection)');
 $('exportClose').onclick=()=>$('exportPanel').hidden=true;
+$('yearBtn').onclick=()=>{$('yearPanel').hidden=!$('yearPanel').hidden;['pastePanel','pdfPanel','exportPanel'].forEach(p=>$(p).hidden=true)};
+$('yearClose').onclick=()=>$('yearPanel').hidden=true;
+$('yearBackup').onclick=()=>{$('exportPanel').hidden=false;copy(JSON.stringify(S),'Sauvegarde copiée : colle-la dans un fichier texte pour la garder')};
+function twice(id,fn){const b=$(id),t0=b.textContent;let tm;b.onclick=()=>{
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent=b.dataset.confirm;tm=setTimeout(()=>{b.classList.remove('warn');b.textContent=t0},5000);return}
+  clearTimeout(tm);b.classList.remove('warn');b.textContent=t0;fn()}}
+twice('clearRows',()=>{snap();S.rows=[];change();$('yearPanel').hidden=true;$('exportPanel').hidden=true;$('pastePanel').hidden=false;toast('Tous les élèves ont été retirés')});
+twice('clearMarks',()=>{snap();S.rows.forEach(r=>{r.c={};r.note=''});change();toast('Coches et commentaires effacés')});
 $('codeBtn').onclick=()=>{$('exportPanel').hidden=false;$('pastePanel').hidden=true;$('pdfPanel').hidden=true;copy(pageHtml(),'Code HTML copié, avec les données actuelles')};
 async function copy(txt,msg){$('exportTxt').value=txt;try{await navigator.clipboard.writeText(txt);toast(msg)}
   catch(e){$('exportTxt').select();toast('Texte sélectionné : Ctrl+C pour le copier')}}
